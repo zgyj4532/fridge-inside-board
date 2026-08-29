@@ -1,0 +1,5 @@
+{
+    "manufacturer": "deotaland",
+    "type": "fridge-inside-board",
+    "target": "esp32s3"
+}

@@ -1,0 +1,38 @@
+# ESP-IDF generated output
+build/
+managed_components/
+sdkconfig
+sdkconfig.old
+
+# Local editor and Python cache files
+.vscode/
+.idea/
+.vs/
+__pycache__/
+*.pyc
+
+# Local credentials and machine-specific configuration
+dev_secrets.local.h
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Runtime logs, captures, recordings, dumps, and network traces
+logs/
+*.log
+*.log.*
+captures/
+recordings/
+crash_dumps/
+*.jpg
+*.jpeg
+*.pcm
+*.wav
+*.jsonl
+*.pcap
+*.pcapng
+core.*
