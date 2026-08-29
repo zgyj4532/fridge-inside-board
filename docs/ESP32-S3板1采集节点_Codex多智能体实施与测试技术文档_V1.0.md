@@ -17,7 +17,7 @@
 4. 板1使用统一身份：
 
 ```text
-device_id = fridge_001
+device_id = fridge_002
 node_id   = collector
 role      = sensor_camera
 ```
@@ -144,7 +144,7 @@ boards/dht11-s3/dev_secrets.local.h
 
 ```http
 Authorization: Bearer <collector_token>
-X-Device-ID: fridge_001
+X-Device-ID: fridge_002
 X-Node-ID: collector
 X-Firmware-Version: <version>
 X-Request-ID: collector-<boot_id>-<seq>
@@ -172,7 +172,7 @@ Content-Type: application/json
 {
   "temperature": 4.0,
   "humidity": 50.0,
-  "device_id": "fridge_001"
+  "device_id": "fridge_002"
 }
 ```
 
@@ -212,7 +212,7 @@ SENSOR_HTTP_TIMEOUT_MS     = 5000
 ```http
 POST /api/vision?trigger=schedule
 Content-Type: image/jpeg
-X-Device-ID: fridge_001
+X-Device-ID: fridge_002
 X-Node-ID: collector
 X-Request-ID: <固定到本次任务>
 Content-Length: <jpeg_size>
@@ -436,7 +436,7 @@ flowchart LR
 必须先完整审计仓库，确认 ESP-IDF 版本、真实入口、已有组件和构建方法，不得根据文档中的建议路径臆造文件。随后启动多个子智能体，并严格执行文件所有权：repo-auditor 只读；network-http-agent 负责新网络/HTTP文件；sensor-agent 负责传感器上报；door-detector-agent 负责纯状态机；vision-queue-agent 负责视觉队列；integration-test-agent 负责测试；review-agent 只读复审。板级入口、CMake/Kconfig 和最终集成只由你修改。
 
 硬约束：
-- device_id=fridge_001，node_id=collector，role=sensor_camera；
+- device_id=fridge_002，node_id=collector，role=sensor_camera；
 - JPEG 原始二进制上传，禁止 Base64；
 - schedule/door 是监测，不是首次录入；
 - 相机只能由一个上传 worker 调用；
@@ -488,7 +488,7 @@ curl http://<电脑局域网IP>:8000/health
 ```bash
 curl -X POST http://<IP>:8000/api/sensor \
   -H 'Content-Type: application/json' \
-  -d '{"temperature":4.0,"humidity":50.0,"device_id":"fridge_001"}'
+  -d '{"temperature":4.0,"humidity":50.0,"device_id":"fridge_002"}'
 ```
 
 定时监测：
@@ -496,7 +496,7 @@ curl -X POST http://<IP>:8000/api/sensor \
 ```bash
 curl -X POST 'http://<IP>:8000/api/vision?trigger=schedule' \
   -H 'Content-Type: image/jpeg' \
-  -H 'X-Device-ID: fridge_001' \
+  -H 'X-Device-ID: fridge_002' \
   -H 'X-Node-ID: collector' \
   --data-binary @photo.jpg
 ```
@@ -506,7 +506,7 @@ curl -X POST 'http://<IP>:8000/api/vision?trigger=schedule' \
 ```bash
 curl -X POST 'http://<IP>:8000/api/vision?trigger=door' \
   -H 'Content-Type: image/jpeg' \
-  -H 'X-Device-ID: fridge_001' \
+  -H 'X-Device-ID: fridge_002' \
   -H 'X-Node-ID: collector' \
   --data-binary @photo.jpg
 ```

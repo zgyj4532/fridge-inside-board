@@ -16,7 +16,7 @@
 
 namespace {
 
-constexpr const char* kDeviceId = "fridge_001";
+constexpr const char* kDeviceId = "fridge_002";
 constexpr const char* kNodeId = "collector";
 constexpr const char* kFirmwareVersion = "fridge-inside-board/1.0.0";
 constexpr size_t kMaxVisionBytes = 2U * 1024U * 1024U;
