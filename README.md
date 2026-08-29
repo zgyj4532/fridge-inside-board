@@ -30,7 +30,7 @@ ESP32-S3 冰箱内部采集板的独立 ESP-IDF 工程。固件保留 BLE Agent 
 
 ### 1.2 硬件、接线与电气限制
 
-所需硬件包括：ESP32-S3（16 MB Flash、8 MB Octal PSRAM）、GC2145、ST7789、SHT30、SPL07-003、VL53L0X、光敏 AO 模块、烟雾/气体 AO 模块、PIR、I2S 数字麦克风、I2S 功放和扬声器、GPIO3 外接按键。
+所需硬件包括：ESP32-S3（16 MB Flash、8 MB Octal PSRAM）、GC2145、ST7789（240×240）、SHT30、SPL07-003、VL53L0X、光敏 AO 模块、烟雾/气体 AO 模块、PIR、I2S 数字麦克风、I2S 功放和扬声器、GPIO3 外接按键。
 
 接线前注意：
 
@@ -121,6 +121,7 @@ GPIO43/GPIO44 已用于 LCD，日志应优先使用 ESP32-S3 原生 USB Serial/J
 | Target | ESP32-S3 |
 | Flash | 16 MB，DIO，80 MHz |
 | PSRAM | 8 MB Octal，40 MHz |
+| Display | ST7789，240×240，SPI2 40 MHz |
 | 分区 | 两个 3 MB OTA 分区和 FAT 数据分区 |
 | Bluetooth | NimBLE BLE 已开启 |
 | Wi-Fi/BLE 共存 | `CONFIG_ESP_COEX_SW_COEXIST_ENABLE=y` |
@@ -251,6 +252,7 @@ Get-Content '..\fridge-agent\logs\fridge-agent.log' -Tail 100 -Wait
 
 ### 2.1 当前行为
 
+- 上电后 ST7789 先显示两秒“食鲜生冰箱贴”，再进入相机预览或传感器状态页。
 - SHT30 每秒采样，每 10 秒向 `/api/sensor` 上报最新有效温湿度。
 - 光敏每秒采样，通常每 2 秒向 `/api/light` 上报；状态变化立即发送，失败后退避 5 秒。
 - `raw <= 2000` 表示黑暗/关门，`raw >= 3000` 表示明亮/开门，中间区间保持原状态。

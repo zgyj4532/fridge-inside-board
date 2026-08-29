@@ -71,7 +71,7 @@
 #define DISPLAY_PIN_DC             GPIO_NUM_43
 #define DISPLAY_PIN_RST            GPIO_NUM_NC
 #define DISPLAY_WIDTH              240
-#define DISPLAY_HEIGHT             320
+#define DISPLAY_HEIGHT             240
 #define DISPLAY_SPI_CLK_HZ         (40 * 1000 * 1000)
 #define DISPLAY_REFRESH_PERIOD_MS  1000
 

@@ -27,7 +27,7 @@ struct StatusLcdConfig {
     int pin_dc;
     int pin_rst = -1;
     uint16_t width = 240;
-    uint16_t height = 320;
+    uint16_t height = 240;
     uint32_t pclk_hz = 40 * 1000 * 1000;
     bool invert_color = true;
     bool bgr = false;
@@ -58,6 +58,8 @@ public:
     void Clear(uint16_t color);
     void FillRect(int x, int y, int width, int height, uint16_t color);
     void DrawText(int x, int y, const char* text, int scale, uint16_t color);
+    void DrawMonoGlyph16(int x, int y, const uint8_t* glyph, int size_px,
+                         uint16_t color);
 
     // Called by the ESP LCD transfer-done callback.
     bool NotifyDoneFromIsr();

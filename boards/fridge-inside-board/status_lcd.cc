@@ -231,6 +231,25 @@ void StatusLcd::DrawText(int x, int y, const char* text, int scale,
     }
 }
 
+void StatusLcd::DrawMonoGlyph16(int x, int y, const uint8_t* glyph,
+                                int size_px, uint16_t color) {
+    if (!frame_ || !glyph || size_px <= 0) return;
+    for (int row = 0; row < 16; ++row) {
+        const uint16_t bits =
+            (static_cast<uint16_t>(glyph[row * 2]) << 8) |
+            static_cast<uint16_t>(glyph[row * 2 + 1]);
+        const int top = y + row * size_px / 16;
+        const int bottom = y + (row + 1) * size_px / 16;
+        for (int col = 0; col < 16; ++col) {
+            if ((bits & (1U << (15 - col))) != 0) {
+                const int left = x + col * size_px / 16;
+                const int right = x + (col + 1) * size_px / 16;
+                FillRect(left, top, right - left, bottom - top, color);
+            }
+        }
+    }
+}
+
 esp_err_t StatusLcd::Flush() {
     if (!Ready()) return ESP_ERR_INVALID_STATE;
     const size_t row_bytes = static_cast<size_t>(cfg_.width) * 2U;

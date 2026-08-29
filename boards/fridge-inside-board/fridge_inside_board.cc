@@ -74,6 +74,43 @@ const char* DoorStateText(DoorLightState state) {
         default: return "WAIT";
     }
 }
+
+// Fixed 16x16 startup glyphs use the same row-major, MSB-first format as the
+// outside-board CJK renderer. The six bitmaps were generated from GNU Unifont
+// (GPL-2.0-or-later with the font embedding exception); keeping only the title
+// avoids adding the outside-board's 681 KiB full CJK asset to this firmware.
+constexpr uint8_t kStartupTitleGlyphs[6][32] = {
+    // 食 U+98DF
+    {0x03, 0x00, 0x04, 0x80, 0x0E, 0x40, 0x13, 0x20,
+     0xDF, 0xF8, 0x10, 0x20, 0x1F, 0xE0, 0x10, 0x20,
+     0x1F, 0xE0, 0x10, 0x10, 0x11, 0xA0, 0x10, 0x60,
+     0x16, 0x30, 0x18, 0x18, 0x10, 0x00, 0x00, 0x00},
+    // 鲜 U+9C9C
+    {0x08, 0x44, 0x0F, 0x28, 0x11, 0x7E, 0x12, 0x10,
+     0x3F, 0x10, 0x55, 0x10, 0x15, 0x7C, 0x1F, 0x10,
+     0x15, 0x10, 0x1F, 0x7C, 0x00, 0x10, 0x07, 0x10,
+     0x38, 0x10, 0x10, 0x10, 0x00, 0x00, 0x00, 0x00},
+    // 生 U+751F
+    {0x02, 0x00, 0x22, 0x00, 0x22, 0x00, 0x3F, 0xF0,
+     0x62, 0x00, 0xC2, 0x00, 0x82, 0x00, 0x02, 0x00,
+     0x3F, 0xE0, 0x02, 0x00, 0x02, 0x00, 0x02, 0x00,
+     0xFF, 0xF8, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
+    // 冰 U+51B0
+    {0x00, 0x40, 0x20, 0x40, 0x10, 0x40, 0x00, 0x68,
+     0x07, 0x70, 0x11, 0x60, 0x11, 0x70, 0x11, 0x50,
+     0x72, 0x48, 0x12, 0x48, 0x14, 0x44, 0x28, 0x40,
+     0x00, 0x40, 0x00, 0xC0, 0x00, 0x00, 0x00, 0x00},
+    // 箱 U+7BB1
+    {0x10, 0x80, 0x3E, 0xF8, 0x39, 0x40, 0x4A, 0x20,
+     0x88, 0x00, 0x11, 0xF0, 0x7D, 0x10, 0x11, 0x10,
+     0x11, 0xF0, 0x35, 0x10, 0x35, 0xF0, 0x51, 0x10,
+     0xD1, 0x10, 0x11, 0xF0, 0x00, 0x00, 0x00, 0x00},
+    // 贴 U+8D34
+    {0x00, 0x00, 0x00, 0x20, 0x3E, 0x20, 0x2A, 0x20,
+     0x2A, 0x3E, 0x2A, 0x20, 0x2A, 0x20, 0x2A, 0x20,
+     0x2A, 0xFC, 0x2A, 0x84, 0x2A, 0x84, 0x0C, 0x84,
+     0x14, 0x84, 0x22, 0xFC, 0x20, 0x84, 0x00, 0x00},
+};
 }  // namespace
 
 class FridgeInsideBoard : public Board {
@@ -626,10 +663,30 @@ private:
     void ShowHello() {
         bool shown = false;
         if (lcd_.Ready()) {
+            constexpr int kGlyphSize = 64;
+            constexpr int kGlyphGap = 12;
+            constexpr int kRowWidth = 3 * kGlyphSize + 2 * kGlyphGap;
+            constexpr int kStartX = (DISPLAY_WIDTH - kRowWidth) / 2;
+            constexpr int kStartY = 44;
+            constexpr int kRowPitch = 88;
+            static_assert(kRowWidth <= DISPLAY_WIDTH,
+                          "startup title must fit the LCD width");
+            static_assert(kStartY + kRowPitch + kGlyphSize <= DISPLAY_HEIGHT,
+                          "startup title must fit the LCD height");
             lcd_.Clear(status_color::kBlack);
-            lcd_.DrawText(30, 112, "HELLO", 4, status_color::kCyan);
-            lcd_.DrawText(30, 158, "WORLD", 4, status_color::kYellow);
-            shown = lcd_.Flush() == ESP_OK || shown;
+            for (int index = 0; index < 6; ++index) {
+                const int row = index / 3;
+                const int col = index % 3;
+                lcd_.DrawMonoGlyph16(
+                    kStartX + col * (kGlyphSize + kGlyphGap),
+                    kStartY + row * kRowPitch, kStartupTitleGlyphs[index],
+                    kGlyphSize, row == 0 ? status_color::kCyan
+                                         : status_color::kYellow);
+            }
+            shown = lcd_.Flush() == ESP_OK;
+            if (shown) {
+                ESP_LOGI(TAG, "Startup title shown: 食鲜生冰箱贴");
+            }
         }
         if (shown) vTaskDelay(pdMS_TO_TICKS(2000));
     }
@@ -933,6 +990,11 @@ private:
     }
 
     esp_err_t DrawCameraStatusBar() {
+        if (DISPLAY_HEIGHT <= 240) {
+            // The real panel is 240x240 and the GC2145 preview consumes the
+            // complete display. There is no separate 80-row status area.
+            return ESP_OK;
+        }
         SensorState snapshot = {};
         taskENTER_CRITICAL(&state_mux_);
         snapshot = state_;
@@ -1404,45 +1466,46 @@ private:
             char line[32] = {};
             if (lcd_.Ready() && !camera_ready_) {
                 lcd_.Clear(status_color::kDarkBlue);
-                lcd_.FillRect(0, 0, DISPLAY_WIDTH, 40, status_color::kBlack);
-                lcd_.DrawText(30, 12, "FRIDGE INSIDE", 2, status_color::kCyan);
-                lcd_.FillRect(8, 48, DISPLAY_WIDTH - 16, 2, status_color::kBlue);
+                lcd_.FillRect(0, 0, DISPLAY_WIDTH, 32, status_color::kBlack);
+                lcd_.DrawText(30, 8, "FRIDGE INSIDE", 2, status_color::kCyan);
+                lcd_.FillRect(8, 34, DISPLAY_WIDTH - 16, 2,
+                              status_color::kBlue);
 
                 snprintf(line, sizeof line, snapshot.environment_valid ? "TEMP  %5.1f C"
                                                                        : "TEMP  WAIT",
                          snapshot.temperature);
-                lcd_.DrawText(12, 62, line, 2, status_color::kWhite);
+                lcd_.DrawText(12, 44, line, 2, status_color::kWhite);
                 snprintf(line, sizeof line, snapshot.environment_valid ? "HUM   %5.1f %%"
                                                                        : "HUM   WAIT",
                          snapshot.humidity);
-                lcd_.DrawText(12, 94, line, 2, status_color::kWhite);
+                lcd_.DrawText(12, 70, line, 2, status_color::kWhite);
                 if (snapshot.pressure_valid) {
                     snprintf(line, sizeof line, "PRESS %7.2f hPa",
                              snapshot.pressure_hpa);
                 } else {
                     snprintf(line, sizeof line, "PRESS WAIT");
                 }
-                lcd_.DrawText(12, 132, line, 2, status_color::kYellow);
+                lcd_.DrawText(12, 96, line, 2, status_color::kYellow);
                 snprintf(line, sizeof line, snapshot.light_valid ? "LIGHT RAW %4u"
                                                                   : "LIGHT RAW WAIT",
                          static_cast<unsigned>(snapshot.light_raw));
-                lcd_.DrawText(12, 170, line, 2, status_color::kYellow);
+                lcd_.DrawText(12, 122, line, 2, status_color::kYellow);
 
                 snprintf(line, sizeof line, "DOOR  %s",
                          DoorStateText(snapshot.door_light_state));
-                lcd_.DrawText(12, 206, line, 2,
+                lcd_.DrawText(12, 148, line, 2,
                               snapshot.door_light_state == DoorLightState::kOpen
                                   ? status_color::kRed : status_color::kGreen);
-                lcd_.DrawText(12, 236, "PHOTO EVERY 60 SEC", 2,
+                lcd_.DrawText(12, 176, "PHOTO EVERY 60 SEC", 2,
                               status_color::kCyan);
 
-                lcd_.DrawText(12, 270, "ENV I2C SDA4 SCL5", 1,
+                lcd_.DrawText(12, 202, "ENV I2C SDA4 SCL5", 1,
                                status_color::kWhite);
-                lcd_.DrawText(12, 287, "LIGHT AO14 BTN3", 1,
+                lcd_.DrawText(12, 216, "LIGHT AO14 BTN3", 1,
                                status_color::kWhite);
                 const bool asr_listening =
                     asr_streaming_.load(std::memory_order_acquire);
-                lcd_.DrawText(12, 307,
+                lcd_.DrawText(12, 230,
                               asr_listening ? "ASR: LISTENING"
                                             : "ASR: HOLD BOOT 1S",
                               1, asr_listening ? status_color::kGreen
